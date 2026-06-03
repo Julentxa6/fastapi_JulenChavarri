@@ -1,0 +1,11 @@
+# FastAPI - Framework web asincrónico de alto rendimiento
+fastapi>=0.95.0
+
+# Uvicorn - Servidor ASGI para ejecutar FastAPI
+uvicorn[standard]>=0.23.0
+
+# gpiozero - Librería para control de GPIO en Raspberry Pi
+gpiozero
+
+# Adafruit ADS1x15 - Driver para convertidor A/D ADS1115
+Adafruit-ADS1x15

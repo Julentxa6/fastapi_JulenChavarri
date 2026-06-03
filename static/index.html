@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Raspberry Pi</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      color: #f0f2f5;
+      background: #0f1218;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #111518 0%, #0c0f14 100%);
+      color: #e5e9f0;
+    }
+
+    .page {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 28px 24px;
+    }
+
+    header {
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.9rem;
+      letter-spacing: 0.03em;
+      font-weight: 700;
+    }
+
+    header p {
+      margin: 0;
+      color: #a0aec0;
+      max-width: 740px;
+    }
+
+    .panel {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
+
+    .card {
+      background: rgba(16, 22, 33, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 22px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+      min-height: 190px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+      letter-spacing: 0.02em;
+    }
+
+    .card p {
+      margin: 0;
+      color: #b0b8c6;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .indicator {
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      min-width: 120px;
+      text-align: center;
+    }
+
+    .indicator span {
+      display: block;
+      font-weight: 700;
+      font-size: 1.2rem;
+      margin-top: 6px;
+    }
+
+    .button-primary,
+    .button-secondary {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 18px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.2s ease;
+      min-width: 160px;
+    }
+
+    .button-primary:hover,
+    .button-secondary:hover {
+      transform: translateY(-1px);
+    }
+
+    .button-primary {
+      background: #1b9a25;
+      color: #eff7ee;
+      box-shadow: 0 12px 30px rgba(27, 154, 37, 0.22);
+    }
+
+    .button-secondary {
+      background: #252f42;
+      color: #d6dbe8;
+      box-shadow: 0 12px 30px rgba(5, 9, 18, 0.28);
+    }
+
+    .button-danger {
+      background: #c64545;
+      color: #fff;
+      box-shadow: 0 12px 30px rgba(198, 69, 69, 0.2);
+    }
+
+    .button-disabled {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .led-state {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #f7fafc;
+      min-width: 100px;
+    }
+
+    .led-on {
+      background: linear-gradient(135deg, #36d078 0%, #1d6f30 100%);
+      color: #f7f7f7;
+    }
+
+    .led-off {
+      background: linear-gradient(135deg, #4a5568 0%, #2d3748 100%);
+      color: #e2e8f0;
+    }
+
+    .sensor-meter {
+      margin-top: 14px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      height: 16px;
+    }
+
+    .sensor-fill {
+      height: 100%;
+      width: 0;
+      border-radius: 14px;
+      transition: width 0.24s ease;
+      background: linear-gradient(90deg, #5fd7ff 0%, #1b8af0 100%);
+    }
+
+    .sensor-value {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #a8b3c1;
+      font-size: 0.95rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
+    .footer {
+      margin-top: 28px;
+      padding: 18px 20px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      color: #99aabb;
+      font-size: 0.95rem;
+      display: grid;
+      gap: 10px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-size: 0.85rem;
+    }
+
+    .status-ok {
+      color: #b7f4bb;
+      border-color: rgba(27, 154, 37, 0.32);
+      background: rgba(27, 154, 37, 0.12);
+    }
+
+    .status-fail {
+      color: #f4b2b0;
+      border-color: rgba(198, 69, 69, 0.32);
+      background: rgba(198, 69, 69, 0.12);
+    }
+
+    .alert {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(196, 69, 69, 0.12);
+      border: 1px solid rgba(196, 69, 69, 0.22);
+      color: #ffdbdb;
+    }
+
+    @media (max-width: 620px) {
+      .page {
+        padding: 18px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div>
+        <h1>Panel de Control</h1>
+        <p>Interfaz web para monitorizar y controlar los LEDs, botones y sensores analógicos de la Raspberry Pi.</p>
+      </div>
+      <div class="status-row">
+        <div class="indicator">
+          Estado: <span id="hardware-status">Cargando...</span>
+        </div>
+        <div class="indicator">
+          Última actualización: <span id="last-updated">--</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="panel">
+      <article class="card">
+        <h2>LED GPIO 12</h2>
+        <p>Controla el LED conectado al pin 12.</p>
+        <div class="status-row">
+          <div id="led12-state" class="led-state led-off">OFF</div>
+          <button id="led12-button" class="button-primary">Alternar</button>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>LED GPIO 13</h2>
+        <p>Controla el LED conectado al pin 13.</p>
+        <div class="status-row">
+          <div id="led13-state" class="led-state led-off">OFF</div>
+          <button id="led13-button" class="button-primary">Alternar</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <article class="card">
+        <h2>Botón GPIO 14</h2>
+        <p>Lectura en tiempo real del estado del botón físico.</p>
+        <div class="status-row">
+          <div id="button14-status" class="indicator">Cargando...</div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>Botón GPIO 15</h2>
+        <p>Lectura en tiempo real del estado del botón físico.</p>
+        <div class="status-row">
+          <div id="button15-status" class="indicator">Cargando...</div>
+        </div>
+      </article>
+    </section>
+
+    <section class="grid-2">
+      <article class="card">
+        <h2>Sensor NTC</h2>
+        <p>Valor analógico de temperatura desde el ADS1115.</p>
+        <div class="sensor-meter"><div id="ntc-fill" class="sensor-fill"></div></div>
+        <div class="sensor-value">
+          <span id="ntc-value">--</span>
+          <span>ADC / 65535</span>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>Sensor LDR</h2>
+        <p>Valor analógico de luminosidad desde el ADS1115.</p>
+        <div class="sensor-meter"><div id="ldr-fill" class="sensor-fill"></div></div>
+        <div class="sensor-value">
+          <span id="ldr-value">--</span>
+          <span>ADC / 65535</span>
+        </div>
+      </article>
+    </section>
+
+    <div class="footer">
+      <div>Esta interfaz se actualiza automáticamente cada segundo.</div>
+      <div>El control de LEDs usa llamadas POST a <code>/toggle/{pin}</code>.</div>
+      <div id="error-box" class="alert" style="display:none"></div>
+    </div>
+  </div>
+
+  <script>
+    const statusUrl = '/status';
+    const toggleUrl = pin => `/toggle/${pin}`;
+    const refreshInterval = 1000;
+    const BUTTON_PULL_UP = true; // pull-up logic: libre = HIGH, pulsado = LOW
+
+    const stateElements = {
+      12: document.getElementById('led12-state'),
+      13: document.getElementById('led13-state'),
+    };
+
+    const buttonElements = {
+      14: document.getElementById('button14-status'),
+      15: document.getElementById('button15-status'),
+    };
+
+    const analogElements = {
+      ntc: {
+        fill: document.getElementById('ntc-fill'),
+        value: document.getElementById('ntc-value'),
+      },
+      ldr: {
+        fill: document.getElementById('ldr-fill'),
+        value: document.getElementById('ldr-value'),
+      },
+    };
+
+    const hardwareStatus = document.getElementById('hardware-status');
+    const lastUpdated = document.getElementById('last-updated');
+    const errorBox = document.getElementById('error-box');
+
+    document.getElementById('led12-button').addEventListener('click', () => toggleLed(12));
+    document.getElementById('led13-button').addEventListener('click', () => toggleLed(13));
+
+    async function fetchStatus() {
+      try {
+        const response = await fetch(statusUrl, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`Estado no disponible (${response.status})`);
+        const data = await response.json();
+        updateDashboard(data);
+        setError(null);
+      } catch (error) {
+        setError(error.message);
+      }
+    }
+
+    async function toggleLed(pin) {
+      try {
+        const response = await fetch(toggleUrl(pin), {
+          method: 'POST',
+        });
+        if (!response.ok) throw new Error(`No se pudo alternar LED ${pin} (${response.status})`);
+        await response.json();
+        await fetchStatus();
+      } catch (error) {
+        setError(error.message);
+      }
+    }
+
+    function updateDashboard(data) {
+      const leds = data.leds || {};
+      const buttons = data.buttons || {};
+      const analog = data.analog || {};
+
+      Object.entries(stateElements).forEach(([pin, element]) => {
+        const active = leds[pin] === true;
+        element.textContent = active ? 'ON' : 'OFF';
+        element.className = `led-state ${active ? 'led-on' : 'led-off'}`;
+      });
+
+      Object.entries(buttonElements).forEach(([pin, element]) => {
+        const rawValue = buttons[pin];
+        const pressed = BUTTON_PULL_UP ? rawValue === false : rawValue === true;
+        element.textContent = pressed ? 'PRESIONADO' : 'LIBRE';
+        element.style.background = pressed ? 'rgba(27, 154, 37, 0.14)' : 'rgba(255, 255, 255, 0.05)';
+        element.style.borderColor = pressed ? 'rgba(27, 154, 37, 0.28)' : 'rgba(255, 255, 255, 0.08)';
+        element.style.color = pressed ? '#c9f7d5' : '#b0b8c6';
+      });
+
+      const ntcValue = Number(analog.ntc ?? 0);
+      const ldrValue = Number(analog.ldr ?? 0);
+      setAnalogDisplay('ntc', ntcValue);
+      setAnalogDisplay('ldr', ldrValue);
+
+      hardwareStatus.textContent = data.hardware_ready ? 'OK' : 'ERROR';
+      hardwareStatus.className = `status-badge ${data.hardware_ready ? 'status-ok' : 'status-fail'}`;
+      lastUpdated.textContent = new Date().toLocaleTimeString();
+    }
+
+    function setAnalogDisplay(sensorId, value) {
+      const element = analogElements[sensorId];
+      if (!element) return;
+      const clamped = Math.max(0, Math.min(65535, value));
+      const percentage = Math.round((clamped / 65535) * 100);
+      element.fill.style.width = `${percentage}%`;
+      element.value.textContent = `${clamped} / 65535`;
+    }
+
+    function setError(message) {
+      if (!message) {
+        errorBox.style.display = 'none';
+        errorBox.textContent = '';
+        return;
+      }
+      errorBox.style.display = 'block';
+      errorBox.textContent = message;
+    }
+
+    fetchStatus();
+    setInterval(fetchStatus, refreshInterval);
+  </script>
+</body>
+</html>
